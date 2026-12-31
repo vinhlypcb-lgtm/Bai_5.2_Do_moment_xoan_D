@@ -1337,7 +1337,7 @@ return{m,steel,black,cast,brass,mesh,ext,knurl,decal,vbase,tay,xe,mang,cassy,tru
    <input type="checkbox" id="lab" checked> <label class="lb" for="lab">Hiện tên bộ phận</label></div>
   <button id="bView">🔍 Xem thanh &amp; quả nặng</button>
   <div id="zoomwrap">
-   <div class="zt"><span>Bộ đếm thời gian hiện số (1): thời gian từ lần quét thứ 1 đến lần thứ n và đồ thị góc lệch θ(t)</span></div>
+   <div class="zt"><span>Bộ đếm thời gian hiện số (1): t = 0 lúc thả tay; t₁ đến t₅ là các lần lá cờ quét qua cổng quang</span></div>
    <canvas id="zoom"></canvas>
   </div>
  </div>
@@ -1352,7 +1352,7 @@ return{m,steel,black,cast,brass,mesh,ext,knurl,decal,vbase,tay,xe,mang,cassy,tru
   <details><summary>Nguyên lý thí nghiệm</summary>
    Chu kì dao động xoắn: T = 2π√(I/D) (18), I = I₀ + 2mr² (20).<br>
    Suy ra <b>T² = (8mπ²/D)·r² + T₀²</b>: đồ thị T² theo r² là đường thẳng y = a·x + b với hệ số góc a = 8mπ²/D, từ đó <b>D = 8mπ²/a</b> (22).<br>
-   Mỗi lần thanh quét qua cổng quang theo cùng một chiều cách nhau một chu kì; bộ đếm cho thời gian từ lần quét thứ 1 đến lần thứ 5, ứng với 2 chu kì: <b>2T</b>.
+   Mỗi lần thanh quét qua cổng quang theo cùng một chiều cách nhau một chu kì; bộ đếm bắt đầu chạy từ lúc thả tay (t = 0). Lá cờ quét qua cổng quang lần đầu tại thời điểm t₁, các lần tiếp theo tại t₂, t₃, t₄, t₅. Mỗi chu kì lá cờ qua cổng 2 lần nên từ t₁ đến t₅ là 2 chu kì: <b>2T = t₅ − t₁</b>, suy ra <b>T = (t₅ − t₁)/2</b>. Không lấy t₅ làm 2T, vì t₅ gồm cả khoảng t₁ từ lúc thả tay đến lần quét đầu tiên.
   </details>
   <button id="bPlace">① Đặt hai quả nặng cách trục r = 30 cm</button>
   <div class="chip" id="chipR">—</div>
@@ -1362,7 +1362,8 @@ return{m,steel,black,cast,brass,mesh,ext,knurl,decal,vbase,tay,xe,mang,cassy,tru
    <select id="speed"><option value="1">Thời gian thực (×1)</option><option value="2">Nhanh ×2</option><option value="4" selected>Rất nhanh ×4</option></select>
   </div>
   <button id="bRel">③ Thả tay cho hệ dao động</button>
-  <div class="row"><span>2T =</span><input id="inT2" type="number" step="0.001" placeholder="đọc ở lần quét thứ 5"><span>s</span></div>
+  <div class="row"><span>t₁ =</span><input id="inT1" type="number" step="0.001" placeholder="lần quét 1"><span>s</span><span>t₅ =</span><input id="inT5" type="number" step="0.001" placeholder="lần quét 5"><span>s</span></div>
+  <div class="row"><span>2T =</span><input id="inT2" type="number" step="0.001" placeholder="2T = t₅ − t₁"><span>s</span></div>
   <div class="row"><span>T̄ =</span><input id="inTb" type="number" step="0.001" placeholder="chỉ sau đủ 3 lần đo"><span>s</span></div>
   <button id="bRec">④ Ghi kết quả vào Bảng 16</button>
   <div id="msg"></div>
@@ -1532,7 +1533,9 @@ $('bView').onclick=()=>{viewIdx=(viewIdx+1)%4;camGoal=viewGoal(viewIdx);$('bView
 // ---------- BỘ ĐẾM ----------
 function counterText(){
   const p=S.passes,n=p.length;
-  return{n,t:n>=1?p[n-1]-p[0]:0};}
+  return{n,t:n>=NPASS?p[NPASS-1]:S.simT};}
+const saiT=k=>0.0015*Math.sin((S.si||0)*7+S.tri*3+k*2.1+1);   // sai số ngẫu nhiên của từng lần quét (s)
+let d3=0;
 function drawCounter3D(){
   const x=ccv.getContext('2d'),W=ccv.width,H=ccv.height,c=counterText();
   x.fillStyle='#071a10';x.fillRect(0,0,W,H);
@@ -1545,13 +1548,13 @@ function drawCassy(){
   cx.fillStyle='#0d1b2a';cx.fillRect(0,0,W,H);
   const lw=Math.round(W*.4);cx.fillStyle='#071a10';cx.fillRect(0,0,lw,H);
   cx.textAlign='left';cx.fillStyle='#8ecae6';cx.font='bold 12px Arial';cx.fillText('Bộ đếm thời gian — dao động xoắn',8,16);
-  const p=S.passes,c=counterText();
+  const p=S.passes,c=counterText();if(S.stage==='running'&&++d3%3===0)drawCounter3D();
   cx.fillStyle='#39ff88';cx.font='bold 15px monospace';cx.fillText('Số lần quét: '+c.n,8,42);
   cx.font='bold 22px monospace';cx.fillText('t = '+c.t.toFixed(3)+' s',8,72);
   cx.font='12px monospace';cx.fillStyle='#8fd8a8';
-  for(let k=1;k<p.length&&k<=NPASS-1;k++)cx.fillText(`lần ${k+1}: ${(p[k]-p[0]).toFixed(3)} s`,8,92+(k-1)*15);
-  cx.font='11px Arial';cx.fillStyle='#8aa';cx.fillText('2T = thời gian từ lần quét 1 đến lần quét 5',8,H-8);
-  const gx0=lw+38,gy0=H/2+4,gw=W-gx0-12,gh=(H-44)/2,tm=20;
+  for(let k=0;k<p.length&&k<NPASS;k++){cx.fillStyle=k===0||k===4?'#ffd166':'#8fd8a8';cx.fillText(`t${'₁₂₃₄₅'[k]} = ${p[k].toFixed(3)} s`,8,92+k*15);}
+  cx.font='11px Arial';cx.fillStyle='#8aa';cx.fillText('t = 0 lúc thả tay;  2T = t₅ − t₁',8,H-8);
+  const gx0=lw+38,gy0=H/2+4,gw=W-gx0-12,gh=(H-44)/2,tm=24;
   const px=t=>gx0+t/tm*gw,py=a=>gy0-a/100*gh;
   cx.strokeStyle='#27425f';cx.lineWidth=1;cx.fillStyle='#8aa';cx.font='10px Arial';cx.textAlign='right';
   for(let a=-100;a<=100;a+=50){const y=py(a);cx.beginPath();cx.moveTo(gx0,y);cx.lineTo(gx0+gw,y);cx.stroke();cx.fillText(a,gx0-4,y+3);}
@@ -1561,7 +1564,9 @@ function drawCassy(){
   cx.fillStyle='#00e5ff';
   for(const[t,a]of S.trace){cx.beginPath();cx.arc(px(t),py(a),1.6,0,7);cx.fill();}
   cx.fillStyle='#fff';
-  for(const t of p){cx.beginPath();cx.arc(px(t),py(0),4,0,7);cx.fill();}
+  cx.textAlign='center';cx.font='bold 11px Arial';p.forEach((t,k)=>{cx.beginPath();cx.arc(px(t),py(0),4,0,7);cx.fill();cx.fillText('t'+'₁₂₃₄₅'[k],px(t)+9,py(0)+(k%2?14:-7));});
+  if(p.length>=NPASS){const a=px(p[0]),b=px(p[4]),y=py(-88);cx.strokeStyle=cx.fillStyle='#ffd166';cx.lineWidth=1.3;cx.setLineDash([3,3]);for(const u of[a,b]){cx.beginPath();cx.moveTo(u,py(0)+5);cx.lineTo(u,y+4);cx.stroke();}cx.setLineDash([]);
+    cx.beginPath();cx.moveTo(a,y);cx.lineTo(b,y);cx.moveTo(a+6,y-3);cx.lineTo(a,y);cx.lineTo(a+6,y+3);cx.moveTo(b-6,y-3);cx.lineTo(b,y);cx.lineTo(b-6,y+3);cx.stroke();cx.fillStyle='#0d1b2a';cx.fillRect((a+b)/2-36,y-8,72,15);cx.fillStyle='#ffd166';cx.fillText('2T = t₅ − t₁',(a+b)/2,y+4);}
 }
 
 // ---------- ĐỒ THỊ T² theo r² ----------
@@ -1606,13 +1611,13 @@ function ui(){
   $('chipR').className='chip'+(placedOK()?' on':'');
   $('bSet').disabled=!(placedOK()&&(st==='placed'||st==='recorded'||st==='setup'));
   $('bRel').disabled=st!=='set';
-  $('inT2').disabled=st!=='done';
+  $('inT1').disabled=$('inT5').disabled=$('inT2').disabled=st!=='done';
   $('inTb').disabled=!(st==='done'||needTb);
   $('bRec').disabled=!(st==='done'||needTb);
   $('selR').disabled=$('selT').disabled=st==='running';
   let g;
-  if(st==='running')g='Hệ đang dao động. Bộ đếm tính thời gian từ lần thanh quét qua cổng quang thứ 1; đợi đến lần quét thứ 5...';
-  else if(st==='done')g='Đã đến lần quét thứ 5. Đọc 2T trên bộ đếm (thời gian từ lần quét thứ 1 đến lần thứ 5) và nhập vào ô 2T rồi bấm ④. Khi đủ 3 lần đo của một cấu hình, tính T̄ = trung bình của 2T chia 2 và nhập vào ô T̄.';
+  if(st==='running')g='Hệ đang dao động. Bộ đếm chạy từ lúc thả tay (t = 0) và ghi thời điểm mỗi lần lá cờ quét qua cổng quang: t₁, t₂, ... Đợi đến lần quét thứ 5.';
+  else if(st==='done')g='Đã đến lần quét thứ 5. Đọc t₁ và t₅ trên bộ đếm, tính 2T = t₅ − t₁ và nhập vào ô 2T rồi bấm ④. Khi đủ 3 lần đo của một cấu hình, tính T̄ = trung bình của 2T chia 2 và nhập vào ô T̄.';
   else if(st==='set')g='Thanh đang được giữ lệch khoảng 90°. Bấm ③ để thả tay.';
   else if(needTb)g='Đã đủ 3 lần đo của cấu hình này. Tính T̄ = (2T₁ + 2T₂ + 2T₃)/6 và nhập vào ô T̄ rồi bấm ④.';
   else if(st==='recorded')g=rowsOK()?'Đã đủ số liệu ở Bảng 16. Hãy xử lý số liệu ở mục 4 (còn có thể đo hàng "Không khối lượng" nếu chưa đo).':'Đã ghi. Chọn lần đo tiếp theo hoặc cấu hình khác ở mục 1.';
@@ -1625,7 +1630,7 @@ function ui(){
   drawCounter3D();drawCassy();drawChart();
 }
 function resetRun(){S.th=0;S.w=0;S.simT=0;S.acc=0;S.passes=[];S.trace=[];S.trc=0;S.flash=-1;S.disp=null;}
-function clearRec(){['inT2','inTb'].forEach(i=>{$(i).value='';$(i).classList.remove('ok','bad');});}
+function clearRec(){['inT1','inT5','inT2','inTb'].forEach(i=>{$(i).value='';$(i).classList.remove('ok','bad');});}
 function onSel(){S.si=parseInt($('selR').value);S.tri=parseInt($('selT').value);resetRun();S.stage=placedOK()?'placed':'setup';clearRec();msg('');ui();}
 $('selR').onchange=onSel;$('selT').onchange=onSel;
 $('speed').onchange=()=>{S.speed=parseFloat($('speed').value);};
@@ -1639,21 +1644,25 @@ function step(h){
   const w2=Dnow()/Ieff(),prev=S.th;
   S.w+=(-w2*S.th-GAM*S.w)*h;S.th+=S.w*h;S.simT+=h;
   if((prev>0&&S.th<=0)||(prev<0&&S.th>=0)){
-    const t=S.simT-h+h*prev/(prev-S.th);S.passes.push(t);S.flash=S.simT;beep(1800);drawCounter3D();
+    const t=S.simT-h+h*prev/(prev-S.th);S.passes.push(Math.round((t+saiT(S.passes.length))*1000)/1000);S.flash=S.simT;beep(1800);drawCounter3D();
     if(S.passes.length>=NPASS)finishRun();}
   if(++S.trc%40===0)S.trace.push([S.simT,S.th*180/Math.PI]);}
 function finishRun(){
-  const p=S.passes,jit=0.003*Math.sin(S.si*7+S.tri*3+1);
-  S.disp=Math.round((p[NPASS-1]-p[0]+jit)*1000)/1000;
+  const p=S.passes;
+  S.disp=Math.round((p[NPASS-1]-p[0])*1000)/1000;
   S.stage='done';
-  msg(`Lần quét thứ 5: bộ đếm hiển thị 2T = ${S.disp.toFixed(3)} s.`,'good');ui();}
+  msg(`Lần quét thứ 5: bộ đếm dừng. Đọc t₁ và t₅ rồi tính 2T = t₅ − t₁.`,'good');ui();}
 $('bRec').onclick=()=>{
   const c=S.si,t=S.tri,r=S.rd.t2[c];
   if(S.stage==='done'){
+    const t1=parseFloat($('inT1').value),t5=parseFloat($('inT5').value);
+    if(isNaN(t1)||isNaN(t5)){msg('Hãy nhập t₁ (lần quét thứ 1) và t₅ (lần quét thứ 5) đọc trên bộ đếm.','warn');return;}
+    if(Math.abs(t1-S.passes[0])>0.0006){msg('t₁ chưa khớp với bộ đếm. t₁ là thời điểm lá cờ quét qua cổng quang lần thứ 1, tính từ lúc thả tay.','warn');return;}
+    if(Math.abs(t5-S.passes[4])>0.0006){msg('t₅ chưa khớp với bộ đếm. t₅ là thời điểm lá cờ quét qua cổng quang lần thứ 5, tính từ lúc thả tay.','warn');return;}
     const v=parseFloat($('inT2').value);
-    if(isNaN(v)){msg('Hãy nhập 2T (s) đọc trên bộ đếm.','warn');return;}
-    if(Math.abs(v-S.disp)>0.0015){msg('Giá trị 2T chưa khớp với bộ đếm. 2T là thời gian từ lần quét thứ 1 đến lần quét thứ 5.','warn');return;}
-    r[t]=v;S.rd.tb[c]=null;S.stage='recorded';$('inT2').value='';
+    if(isNaN(v)){msg('Hãy tính 2T = t₅ − t₁ và nhập vào ô 2T.','warn');return;}
+    if(Math.abs(v-S.disp)>0.0006){msg('2T chưa đúng. 2T = t₅ − t₁ (lấy 3 chữ số thập phân).','warn');return;}
+    r[t]=v;(S.rd.tt=S.rd.tt||{})[c+'-'+t]=[t1,t5];S.rd.tb[c]=null;S.stage='recorded';['inT1','inT5','inT2'].forEach(k=>$(k).value='');
   }
   if(rowFull(c)){
     const tb=parseFloat($('inTb').value);
@@ -1819,12 +1828,18 @@ const b2=(ten,keys,unit,sym,DCv,pos,seed,stage0)=>({ten,key:()=>S.mode,tenBang:k
 /* ---- Bài 4 ---- */
 const st4=(names,cols)=>({progress:()=>[[names,S.rd[cols].filter(v=>v!==null).length,S.rd[cols].length]]});
 const v4=(o)=>Object.assign(st4('Số liệu đo',o.col),o);
+/* ---- Bài 5: t₁, t₅ tính từ lúc thả tay ---- */
+const QUOCGOC='Gốc thời gian t = 0 là lúc thả tay; t₁, t₅ là thời điểm lá cờ quét qua cổng quang lần thứ 1 và lần thứ 5. Chu kỳ: 2T = t₅ − t₁, T = (t₅ − t₁)/2.';
+const t15=(rd,c,k)=>(rd.tt||{})[c+'-'+k]||[null,null];
+const hai=(v,a,j1,j5)=>v===null||a[0]===null?v:(ref,i)=>({f:`${ref(i,j5)}-${ref(i,j1)}`,v});
+const bangT=(R,d,ten,nhan)=>{R.p(QUOCGOC);return R.table('Thời điểm lá cờ quét qua cổng quang lần thứ 1 (t₁) và lần thứ 5 (t₅)',[ten,...[1,2,3].flatMap(k=>[`t₁ lần ${k} (s)`,`t₅ lần ${k} (s)`])],d.t2.map((_,c)=>[nhan(c),...[0,1,2].flatMap(k=>t15(d,c,k))]),[,...Array(6).fill('0.000')],[2,1,1,1,1,1,1]);};
+const haiB=(K,d,c)=>[0,1,2].map(k=>{const v=d.t2[c][k];return v===null||t15(d,c,k)[0]===null?v:{f:`${K.ref(c,2+2*k)}-${K.ref(c,1+2*k)}`,v};});
 /* ---- Bài 5.3.x ---- */
 const b53=(ten,muc,bang,cthuc,It,fIt)=>({ten,muc,tenBang:()=>bang,progress:()=>[['Chu kỳ dao động',S.rd.t.filter(v=>v!==null).length,3]],
   seed(r){if(r){D_TRUE=.023*(1+J(r,.012,.001));I0=I0B*(1+J(r,.012,.001));for(let i=0;i<3;i++)EPSD[i]=J(r,.0035,.0001);}},
   report(R,kho,num){const q=kho._||{rd:{t2:[null,null,null],t:[null,null,null]},inp:{}},n=q.inp,t=q.rd.t2;R.h('1. Số liệu đo');
-    const T=R.table(bang,['Lần đo','2T (s)','T do SV tính (s)','T đối chiếu (s)'],t.map((v,i)=>[i+1,v,q.rd.t[i],v===null?null:(ref,i)=>({f:ref(i,1)+'/2',v:v/2})]),[,'0.000','0.000','0.0000'],[2,2,2,2]);
-    R.h('2. Xử lý số liệu');if(!ok(t))return R.p(NA,{it:1});const Tb=mean(t)/2,I=DREF*Tb*Tb/(4*Math.PI**2),L=It(),f=`AVERAGE(${T.rg(1)})/2`,fi=`${DREF}*(${f})^2/(4*PI()^2)`,fl=fIt();
+    R.p(QUOCGOC);const T=R.table(bang,['Lần đo','t₁ (s)','t₅ (s)','2T = t₅ − t₁ (s)','T do SV tính (s)','T đối chiếu (s)'],t.map((v,i)=>[i+1,...t15(q.rd,0,i),hai(v,t15(q.rd,0,i),1,2),q.rd.t[i],v===null?null:(ref,i)=>({f:ref(i,3)+'/2',v:v/2})]),[,'0.000','0.000','0.000','0.000','0.0000'],[1,1,1,2,1,2]);
+    R.h('2. Xử lý số liệu');if(!ok(t))return R.p(NA,{it:1});const Tb=mean(t)/2,I=DREF*Tb*Tb/(4*Math.PI**2),L=It(),f=`AVERAGE(${T.rg(3)})/2`,fi=`${DREF}*(${f})^2/(4*PI()^2)`,fl=fIt();
     R.p(`I = D·T̄²/(4π²) với D = 0,023 N·m/rad; lý thuyết: ${cthuc}`);
     R.proc([['Chu kỳ trung bình T̄',num(n,'cT'),f,Tb,'s','0.0000',.003],['Moment quán tính thực nghiệm I',num(n,'cI'),fi,I,'kg·m²','0.00E+00',I*.03],['Moment quán tính lý thuyết I_lt',num(n,'cIt'),fl,L,'kg·m²','0.00E+00',L*.01],['Sai lệch tương đối δ',num(n,'cDel'),`ABS(${fi}-${fl})/(${fl})*100`,Math.abs(I-L)/L*100,'%','0.0',1]]);
     R.p('Nhận xét đã chọn: '+chon('cNote',n));}});
@@ -1919,7 +1934,7 @@ return{
 '5.2':{ten:'Đo hằng số xoắn D của lò xo',muc:'Mục 5.2 tài liệu hướng dẫn',tenBang:()=>'Bảng 16',seed(r){if(r){D_TRUE=.023*(1+J(r,.015,.001));I0=I0B*(1+J(r,.02,.001));for(let i=0;i<3;i++)EPSD[i]=J(r,.003,.0001);}},
   progress:()=>[['Bảng 16: 2T',PTN.count(S.rd.t2),21],['Chu kỳ T̄',PTN.count(S.rd.tb),7]],
   report(R,kho,num){const q=kho._||{rd:{t2:Array(7).fill([null,null,null]),tb:Array(7).fill(null)},inp:{}},n=q.inp,d=q.rd;R.h('1. Số liệu đo');
-    const T=R.table('Bảng 16. Thí nghiệm đo hằng số xoắn',['r (cm)','2T lần 1 (s)','2T lần 2 (s)','2T lần 3 (s)','T̄ do SV tính (s)','T̄ đối chiếu (s)'],d.t2.map((a,i)=>[i<6?RS[i]:'Không khối lượng',a[0],a[1],a[2],d.tb[i],ok(a)?(ref,i)=>({f:`AVERAGE(${ref(i,1)}:${ref(i,3)})/2`,v:mean(a)/2}):null]),[,'0.000','0.000','0.000','0.000','0.0000'],[2,1,1,1,1,2]);
+    const K=bangT(R,d,'r (cm)',i=>i<6?RS[i]:'Không khối lượng');R.skip();const T=R.table('Bảng 16. Thí nghiệm đo hằng số xoắn',['r (cm)','2T lần 1 (s)','2T lần 2 (s)','2T lần 3 (s)','T̄ do SV tính (s)','T̄ đối chiếu (s)'],d.t2.map((a,i)=>[i<6?RS[i]:'Không khối lượng',...haiB(K,d,i),d.tb[i],ok(a)?(ref,i)=>({f:`AVERAGE(${ref(i,1)}:${ref(i,3)})/2`,v:mean(a)/2}):null]),[,'0.000','0.000','0.000','0.000','0.0000'],[2,1,1,1,1,2]);
     if(!d.tb.slice(0,6).every(v=>v!==null))return R.p(NA,{it:1});const x=RS.map(r=>r*r),y=d.tb.slice(0,6).map(t=>t*t);
     const U=R.table('Bảng 17. Số liệu T² theo r²',['r (cm)','r² (cm²)','T² do SV tính (s²)','T² đối chiếu (s²)'],RS.map((r,i)=>[r,(ref,i)=>({f:ref(i,0)+'^2',v:r*r}),num(n,'q'+i),{f:T.ref(i,4)+'^2',v:y[i]}]),[,'0','0.00','0.000'],[2,2,2,2]);
     R.chart({title:'Đồ thị T² theo r²',xt:'r² (cm²)',yt:'T² (s²)',series:[{name:'Số liệu đo',x:U.rg(1),y:U.rg(3),xv:x,yv:y,trend:1}]});
@@ -1931,7 +1946,7 @@ return{
 '5.3.4':{ten:'Moment quán tính của trụ đặc và trụ rỗng đồng chất',muc:'Mục 5.3.4 tài liệu hướng dẫn',tenBang:()=>'Bảng 21',seed(r){if(r){D_TRUE=.023*(1+J(r,.01,.001));I_GIA=.00021*(1+J(r,.05,.005));for(let i=0;i<3;i++)EPSD[i]=J(r,.002,.0001);}},
   progress:()=>[['Bảng 21: 2T',PTN.count(S.rd.t2),9],['Chu kỳ T̄',PTN.count(S.rd.tb),3]],
   report(R,kho,num){const q=kho._||{rd:{t2:Array(3).fill([null,null,null]),tb:Array(3).fill(null)},inp:{}},n=q.inp,d=q.rd;R.h('1. Số liệu đo');
-    const T=R.table('Bảng 21. Chu kỳ giá đỡ, trụ đặc và trụ rỗng đồng chất',['Vật','2T lần 1 (s)','2T lần 2 (s)','2T lần 3 (s)','T̄ do SV tính (s)','T̄ đối chiếu (s)'],d.t2.map((a,i)=>[condName(i),a[0],a[1],a[2],d.tb[i],ok(a)?(ref,i)=>({f:`AVERAGE(${ref(i,1)}:${ref(i,3)})/2`,v:mean(a)/2}):null]),[,'0.000','0.000','0.000','0.000','0.0000'],[2,1,1,1,1,2]);
+    const K=bangT(R,d,'Vật',condName);R.skip();const T=R.table('Bảng 21. Chu kỳ giá đỡ, trụ đặc và trụ rỗng đồng chất',['Vật','2T lần 1 (s)','2T lần 2 (s)','2T lần 3 (s)','T̄ do SV tính (s)','T̄ đối chiếu (s)'],d.t2.map((a,i)=>[condName(i),...haiB(K,d,i),d.tb[i],ok(a)?(ref,i)=>({f:`AVERAGE(${ref(i,1)}:${ref(i,3)})/2`,v:mean(a)/2}):null]),[,'0.000','0.000','0.000','0.000','0.0000'],[2,1,1,1,1,2]);
     R.h('2. Bảng 22. Moment quán tính của giá đỡ, trụ rỗng, trụ đặc');if(!ok(d.tb))return R.p(NA,{it:1});R.p('I = D·T̄²/(4π²), D = 0,023 N·m/rad. Trụ đặc m = 0,33 kg; trụ rỗng m = 0,36 kg; đường kính 9 cm.');
     const I=i=>.023*d.tb[i]**2/(4*Math.PI**2)*1000,f=i=>`(0.023*${T.ref(i,4)}^2/(4*PI()^2)*1000)`,g=I(0),L1=.33*.045**2/2*1000,L2=.36*.045**2*1000,l1='(0.33*0.045^2/2*1000)',l2='(0.36*0.045^2*1000)',u='10⁻³ kg·m²',z='0.000';
     R.proc([['I giá đỡ',num(n,'cIg'),f(0),g,u,z,g*.015],['I hệ (giá + trụ đặc)',num(n,'cIh1'),f(1),I(1),u,z,I(1)*.015],['I trụ đặc = I hệ − I giá',num(n,'cIt1'),`${f(1)}-${f(0)}`,I(1)-g,u,z,(I(1)-g)*.03],['I lý thuyết trụ đặc mR²/2',num(n,'cIl1'),l1,L1,u,z,L1*.01],['δ trụ đặc',num(n,'cD1'),`ABS(${f(1)}-${f(0)}-${l1})/${l1}*100`,Math.abs(I(1)-g-L1)/L1*100,'%','0.0',1.5],
